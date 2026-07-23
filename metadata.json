@@ -1,0 +1,6 @@
+{
+  "name": "Cafe Roost Restaurant",
+  "description": "Artisanal food and coffee dining with real-time live ordering, interactive menu management, customer dashboard, and owner management portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
