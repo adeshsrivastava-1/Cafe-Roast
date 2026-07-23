@@ -55,45 +55,58 @@ export default function App() {
   useEffect(() => {
     loadInitialData();
 
+    const handleStorageUpdate = () => {
+      loadInitialData();
+    };
+    window.addEventListener('roost_storage_updated', handleStorageUpdate);
+
     // Setup Server-Sent Events (SSE) Real-Time Order Stream
-    const eventSource = new EventSource('/api/orders/stream');
+    let eventSource: EventSource | null = null;
+    try {
+      eventSource = new EventSource('/api/orders/stream');
 
-    eventSource.addEventListener('order_created', (e) => {
-      try {
-        const newOrder: Order = JSON.parse(e.data);
-        setOrders((prev) => [newOrder, ...prev.filter((o) => o.id !== newOrder.id)]);
-        fetchAnalytics().then(setAnalytics).catch(console.error);
-      } catch (err) {
-        console.error('SSE order_created parse error:', err);
-      }
-    });
+      eventSource.addEventListener('order_created', (e) => {
+        try {
+          const newOrder: Order = JSON.parse(e.data);
+          setOrders((prev) => [newOrder, ...prev.filter((o) => o.id !== newOrder.id)]);
+          fetchAnalytics().then(setAnalytics).catch(console.error);
+        } catch (err) {
+          console.error('SSE order_created parse error:', err);
+        }
+      });
 
-    eventSource.addEventListener('order_updated', (e) => {
-      try {
-        const updatedOrder: Order = JSON.parse(e.data);
-        setOrders((prev) =>
-          prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o))
-        );
-        fetchAnalytics().then(setAnalytics).catch(console.error);
-      } catch (err) {
-        console.error('SSE order_updated parse error:', err);
-      }
-    });
+      eventSource.addEventListener('order_updated', (e) => {
+        try {
+          const updatedOrder: Order = JSON.parse(e.data);
+          setOrders((prev) =>
+            prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o))
+          );
+          fetchAnalytics().then(setAnalytics).catch(console.error);
+        } catch (err) {
+          console.error('SSE order_updated parse error:', err);
+        }
+      });
 
-    eventSource.addEventListener('menu_updated', () => {
-      fetchMenu().then(setMenuItems).catch(console.error);
-    });
+      eventSource.addEventListener('menu_updated', () => {
+        fetchMenu().then(setMenuItems).catch(console.error);
+      });
 
-    eventSource.addEventListener('reservation_created', () => {
-      fetchReservations().then(setReservations).catch(console.error);
-    });
+      eventSource.addEventListener('reservation_created', () => {
+        fetchReservations().then(setReservations).catch(console.error);
+      });
 
-    eventSource.addEventListener('reservation_updated', () => {
-      fetchReservations().then(setReservations).catch(console.error);
-    });
+      eventSource.addEventListener('reservation_updated', () => {
+        fetchReservations().then(setReservations).catch(console.error);
+      });
+    } catch (err) {
+      console.warn('SSE not supported or failed to connect:', err);
+    }
 
     return () => {
-      eventSource.close();
+      window.removeEventListener('roost_storage_updated', handleStorageUpdate);
+      if (eventSource) {
+        eventSource.close();
+      }
     };
   }, [loadInitialData]);
 
