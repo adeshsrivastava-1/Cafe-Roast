@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MenuItem, Order, OrderStatus, TableReservation, AnalyticsSummary, Category, DietaryTag } from '../types';
 import { updateOrderStatus, createMenuItem, updateMenuItem, deleteMenuItem, updateReservationStatus } from '../services/api';
-import { LayoutDashboard, Utensils, BarChart3, Calendar, Plus, Edit2, Trash2, CheckCircle, Clock, Volume2, VolumeX, AlertCircle, RefreshCw } from 'lucide-react';
+import { LayoutDashboard, Utensils, BarChart3, Calendar, Plus, Edit2, Trash2, CheckCircle, Clock, Volume2, VolumeX, AlertCircle, RefreshCw, Lock, KeyRound, LogOut, ShieldCheck } from 'lucide-react';
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { motion } from 'motion/react';
 
@@ -33,6 +33,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   analytics,
   onRefreshData,
 }) => {
+  // Owner Authentication State
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
+    () => sessionStorage.getItem('roost_owner_authenticated') === 'true'
+  );
+  const [passcode, setPasscode] = useState('');
+  const [authError, setAuthError] = useState('');
+
   const [activeTab, setActiveTab] = useState<'queue' | 'menu' | 'analytics' | 'reservations'>('queue');
   const [soundEnabled, setSoundEnabled] = useState(true);
 
@@ -48,6 +55,25 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [formImage, setFormImage] = useState('https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80');
   const [formDietary, setFormDietary] = useState<DietaryTag[]>(['Chef Special']);
   const [formPrepTime, setFormPrepTime] = useState('15');
+
+  // Handle Owner Login
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const validCodes = ['1234', 'roost123', 'admin', 'owner', 'caferoost'];
+    if (validCodes.includes(passcode.trim().toLowerCase())) {
+      setIsAuthenticated(true);
+      sessionStorage.setItem('roost_owner_authenticated', 'true');
+      setAuthError('');
+      setPasscode('');
+    } else {
+      setAuthError('Invalid owner passcode. Try PIN: 1234 or roost123');
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    sessionStorage.removeItem('roost_owner_authenticated');
+  };
 
   // Handle Order Status Update
   const handleStatusChange = async (orderId: string, nextStatus: OrderStatus) => {
@@ -139,6 +165,76 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setIsNewItemModalOpen(true);
   };
 
+  if (!isAuthenticated) {
+    return (
+      <div className="py-16 bg-stone-900 text-stone-100 min-h-screen flex items-center justify-center px-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="max-w-md w-full bg-stone-950 border border-amber-900/40 rounded-3xl p-8 shadow-2xl relative overflow-hidden"
+        >
+          {/* Subtle decorative glow */}
+          <div className="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="text-center space-y-3">
+            <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-400 shadow-inner">
+              <Lock className="w-8 h-8" />
+            </div>
+            <h2 className="text-2xl font-serif font-bold text-stone-100">Owner Access Verification</h2>
+            <p className="text-xs text-stone-400 leading-relaxed">
+              The Cafe Roost Management Portal, Kitchen Queue, and Financial Analytics are restricted to authorized owners and management.
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-stone-300 mb-1.5 uppercase tracking-wider">
+                Owner Passcode / PIN
+              </label>
+              <div className="relative">
+                <input
+                  type="password"
+                  required
+                  autoFocus
+                  placeholder="Enter Owner PIN (e.g., 1234)"
+                  value={passcode}
+                  onChange={(e) => setPasscode(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 bg-stone-900 border border-stone-800 rounded-xl text-stone-100 text-sm focus:outline-none focus:border-amber-500 transition-all font-mono"
+                />
+                <KeyRound className="w-4 h-4 text-stone-500 absolute left-3.5 top-3.5" />
+              </div>
+            </div>
+
+            {authError && (
+              <motion.div
+                initial={{ opacity: 0, y: -5 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-3 rounded-xl bg-red-950/50 border border-red-800/50 text-red-300 text-xs flex items-center space-x-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+                <span>{authError}</span>
+              </motion.div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm rounded-xl transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center space-x-2"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>Unlock Owner Portal</span>
+            </button>
+          </form>
+
+          <div className="mt-6 pt-4 border-t border-stone-900 text-center">
+            <p className="text-[11px] text-amber-400/90 bg-amber-500/10 border border-amber-500/20 rounded-lg py-2 px-3 inline-block font-mono">
+              Demo Security PIN: <strong className="text-amber-300 font-bold">1234</strong> or <strong className="text-amber-300 font-bold">roost123</strong>
+            </p>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
   return (
     <div className="py-8 bg-stone-900 text-stone-100 min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -149,6 +245,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div className="flex items-center space-x-2 text-amber-400 text-xs font-semibold uppercase tracking-wider mb-1">
               <LayoutDashboard className="w-4 h-4" />
               <span>Cafe Roost Restaurant Management Portal</span>
+              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full text-[10px] font-bold">
+                Owner Verified
+              </span>
             </div>
             <h2 className="text-3xl font-serif font-bold text-stone-100">Kitchen & Executive Dashboard</h2>
           </div>
@@ -173,6 +272,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             >
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
               <span className="hidden sm:inline">{soundEnabled ? 'Kitchen Bell On' : 'Muted'}</span>
+            </button>
+
+            <button
+              onClick={handleLogout}
+              className="px-3 py-2.5 bg-red-950/40 hover:bg-red-900/60 border border-red-800/40 text-red-300 rounded-xl text-xs font-medium flex items-center space-x-1.5 transition-all"
+              title="Lock portal and logout"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Lock Portal</span>
             </button>
           </div>
         </div>
